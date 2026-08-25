@@ -1571,20 +1571,32 @@ function renderAddEdit(){
           function showDrop(q){
             closeDrop();
             if(!q)return;
-            const matches=titles.filter(t=>t.toLowerCase().includes(q.toLowerCase())&&t!==q);
+            // 제목+날짜 쌍으로 매칭
+            const matchEvs=events.filter(e=>e.title.toLowerCase().includes(q.toLowerCase())&&e.title!==q);
+            // 중복 제목 제거 (최신 날짜 우선)
+            const seen=new Map();
+            matchEvs.forEach(e=>{if(!seen.has(e.title)||e.date>seen.get(e.title).date)seen.set(e.title,e);});
+            const matches=[...seen.values()].sort((a,b)=>b.date.localeCompare(a.date));
             if(!matches.length)return;
             const drop=document.createElement('div');drop.className='ac-drop';
-            matches.slice(0,8).forEach((t,i)=>{
+            matches.slice(0,8).forEach((ev,i)=>{
+              const t=ev.title;
               const item=document.createElement('div');item.className='ac-item';
-              // 매칭 부분 강조 - textContent로 XSS 방지
+              item.style.display='flex';item.style.justifyContent='space-between';item.style.alignItems='center';item.style.gap='8px';
+              // 제목 (매칭 부분 강조)
+              const titleSpan=document.createElement('span');titleSpan.style.flex='1';titleSpan.style.minWidth='0';titleSpan.style.overflow='hidden';titleSpan.style.textOverflow='ellipsis';titleSpan.style.whiteSpace='nowrap';
               const idx=t.toLowerCase().indexOf(q.toLowerCase());
               if(idx>=0){
-                if(idx>0){item.appendChild(document.createTextNode(t.slice(0,idx)));}
-                const bold=document.createElement('strong');
-                bold.textContent=t.slice(idx,idx+q.length);
-                item.appendChild(bold);
-                if(idx+q.length<t.length){item.appendChild(document.createTextNode(t.slice(idx+q.length)));}
-              }else{item.textContent=t;}
+                if(idx>0)titleSpan.appendChild(document.createTextNode(t.slice(0,idx)));
+                const bold=document.createElement('strong');bold.textContent=t.slice(idx,idx+q.length);
+                titleSpan.appendChild(bold);
+                if(idx+q.length<t.length)titleSpan.appendChild(document.createTextNode(t.slice(idx+q.length)));
+              }else{titleSpan.textContent=t;}
+              // 날짜
+              const dateSpan=document.createElement('span');
+              dateSpan.style.cssText='font-size:.85rem;color:#374151;flex-shrink:0;white-space:nowrap;';
+              const d=parseD(ev.date);dateSpan.textContent=`${d.getMonth()+1}/${d.getDate()}`;
+              item.appendChild(dateSpan);item.appendChild(titleSpan);
               item.addEventListener('mousedown',e=>{e.preventDefault();inp.value=t;form.title=t;closeDrop();inp.focus();});
               drop.appendChild(item);
             });
