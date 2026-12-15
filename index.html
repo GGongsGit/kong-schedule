@@ -175,6 +175,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans
 .modal{background:white;border-radius:13px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:mu .18s ease}
 .modal.wide{max-width:560px}
 @keyframes mu{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes boardBlink{0%,100%{background:#f9fafb;color:#4f46e5;border-color:#4f46e5}50%{background:#6b7280;color:#fff;border-color:#6b7280}}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .modal-hd{padding:16px 18px 0;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:white;z-index:1;border-bottom:1px solid transparent}
 .modal-hd h2{font-size:.95rem;font-weight:700;color:#111827}
@@ -611,7 +612,7 @@ function showLoginScreen(){
   unEl.addEventListener('keydown',e=>{if(e.key==='Enter')pwEl.focus();});
   const btn=h('button',{class:'login-btn',onClick:tryLogin},h('span',{},'🔑'),'로그인');
   const boardBtn=h('button',{
-    style:{marginTop:'12px',width:'100%',padding:'8px',border:'1px solid #e5e7eb',borderRadius:'8px',background:'#f9fafb',color:'#4f46e5',fontSize:'.82rem',fontWeight:600,cursor:'pointer'},
+    style:{marginTop:'12px',width:'100%',padding:'8px',border:'1px solid #4f46e5',borderRadius:'8px',background:'#f9fafb',color:'#4f46e5',fontSize:'.82rem',fontWeight:600,cursor:'pointer',animation:'boardBlink 2s ease-in-out infinite'},
     onClick:()=>showLoginBoard()
   },'📋 게시판 보기');
   const card=h('div',{class:'login-card'},
@@ -642,7 +643,7 @@ const LY={
   2023:{ny:'2023-01-22',m:[29,30,29,30,29,30,30,29,30,29,30,29],lp:2,ld:29},
   2024:{ny:'2024-02-10',m:[29,30,29,29,30,29,30,29,30,30,29,30],lp:0,ld:0},
   2025:{ny:'2025-01-29',m:[30,29,30,29,30,29,30,29,29,30,29,30],lp:6,ld:30},
-  2026:{ny:'2026-02-17',m:[29,30,29,30,29,30,29,30,29,30,29,30],lp:0,ld:0},
+  2026:{ny:'2026-02-17',m:[29,30,29,30,29,30,29,30,29,30,30,29],lp:0,ld:0},
   2027:{ny:'2027-02-06',m:[30,29,30,29,30,29,30,29,30,29,30,29],lp:5,ld:30},
   2028:{ny:'2028-01-26',m:[30,30,29,30,29,30,29,29,30,29,30,29],lp:0,ld:0},
   2029:{ny:'2029-02-13',m:[30,29,30,30,29,30,29,30,29,30,29,29],lp:0,ld:0},
@@ -653,7 +654,7 @@ function solarToLunar(ds){
   let data=LY[ly];if(!data)return null;
   let ny=parseD(data.ny);
   if(d<ny){ly--;data=LY[ly];if(!data)return null;ny=parseD(data.ny);}
-  let diff=Math.round((d-ny)/86400000);
+  let diff=Math.floor((d-ny)/86400000);
   let mo=1,day=1,leap=false;
   const{m,lp,ld}=data;
   for(let i=0;i<12;i++){
@@ -857,8 +858,8 @@ function lunarToSolar(ly,lm,ld){
     offset+=m[i];
     if(lp>0&&(i+1)===lp)offset+=lpd; // 윤달이 이달보다 앞에 있으면 더하기
   }
-  if(ld>m[lm-1])return null; // 해당 달에 그 날이 없으면 skip
-  offset+=ld-1;
+  const actualDay=Math.min(ld,m[lm-1]); // 소달이면 마지막 날로 대체
+  offset+=actualDay-1;
   const sol=new Date(ny.getTime()+offset*86400000);
   return fmt(sol);
 }
