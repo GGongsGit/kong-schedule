@@ -647,7 +647,8 @@ function setTitleEmoji(title,em){
   return em?em+' '+rest:rest;
 }
 const DARK_GRAY='#6b7280';
-const EV_COLORS=[null,'#ede9fe','#d1fae5','#fef3c7','#fee2e2','#fce7f3','#e0f2fe','#f3e8ff','#fff7ed','#dcfce7','#ffffff','#e5e7eb',DARK_GRAY,'#fed7aa','#d9f99d'];
+const barColor=(e,def)=>e.color&&e.color!=='transparent'?e.color:def;
+const EV_COLORS=[null,'transparent','#ede9fe','#d1fae5','#fef3c7','#fee2e2','#fce7f3','#e0f2fe','#f3e8ff','#fff7ed','#dcfce7','#ffffff','#e5e7eb',DARK_GRAY,'#fed7aa','#d9f99d'];
 const DOWS=['일','월','화','수','목','금','토'];
 const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
 const MEMBER_COLORS=['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#06b6d4'];
@@ -1467,7 +1468,7 @@ function renderSidebar(){
       h('div',{class:'sb-label'},'다가오는 일정(강조 일정)'),
       upShow.length===0?h('div',{class:'no-up'},'강조 일정 없음'):
       h('div',{class:'up-list'},...upShow.map(({e,dispDate})=>{
-        return h('div',{class:'up-item',style:{borderColor:e.color||'#4f46e5'},onClick:()=>openDetail(e)},
+        return h('div',{class:'up-item',style:{borderColor:barColor(e,'#4f46e5')},onClick:()=>openDetail(e)},
           h('div',{class:'up-t'},e.title),
           h('div',{class:'up-d'},fmtDisp(dispDate)+(e.startTime?' · '+e.startTime:''))
         );
@@ -1478,7 +1479,7 @@ function renderSidebar(){
       h('div',{class:'sb-label'},'반복 일정'),
       recurItems.length===0?h('div',{class:'no-up'},'반복 일정 없음'):
       h('div',{class:'up-list'},...recurItems.map(({e,dispDate,lunarLabel})=>{
-        return h('div',{class:'up-item',style:{borderColor:e.color||'#10b981'},onClick:()=>openDetail(e)},
+        return h('div',{class:'up-item',style:{borderColor:barColor(e,'#10b981')},onClick:()=>openDetail(e)},
           h('div',{class:'up-t'},'🔁 '+e.title),
           h('div',{class:'up-d'},fmtDisp(dispDate)+lunarLabel)
         );
@@ -1784,7 +1785,8 @@ function renderAddEdit(){
           h('div',{class:'cp-wrap'},...EV_COLORS.filter(c=>c!==null).map(c=>{
             const sel=form.color===c;
             const sw=h('div',{class:'cp-swatch'+(sel?' cp-sel':''),style:{background:c}});
-            sw.title=c;
+            sw.title=c==='transparent'?'배경 없음':c;
+            if(c==='transparent'){sw.style.background='linear-gradient(135deg,white 44%,#ef4444 44%,#ef4444 56%,white 56%)';if(!sel)sw.style.borderColor='#d1d5db';}
             if(c==='#ffffff'&&!sel)sw.style.borderColor='#d1d5db';
             sw.addEventListener('click',()=>{form.color=c;renderModal();});return sw;
           }))
