@@ -114,6 +114,9 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr);flex:1;overflow:hidden}
 .cal-cell{border-right:1px solid #f0f0f0;border-bottom:1px solid #f0f0f0;padding:4px;cursor:pointer;overflow:hidden;transition:background .1s;min-height:0}
 .cal-cell:hover{background:#f8faff!important}
+.cal-cell{position:relative}
+.row-rz{position:absolute;left:0;right:0;bottom:0;height:6px;cursor:row-resize;touch-action:none;z-index:2}
+.row-rz:hover,.cal-grid .row-rz.on{background:#86efac}
 .cal-cell:nth-child(7n){border-right:none}
 .cal-cell.c-other{background:#fafafa}
 .cal-cell.c-today{background:#f5f3ff}
@@ -837,7 +840,7 @@ function calDays(y,m){
   for(let i=0;i<sd;i++) days.push({d:new Date(y,m,1-sd+i),cur:false});
   const dm=new Date(y,m+1,0).getDate();
   for(let d=1;d<=dm;d++) days.push({d:new Date(y,m,d),cur:true});
-  let n=1;while(days.length<35) days.push({d:new Date(y,m+1,n++),cur:false});
+  let n=1;while(days.length<35||days.length%7) days.push({d:new Date(y,m+1,n++),cur:false});
   return days;
 }
 
@@ -1481,14 +1484,73 @@ function renderSidebar(){
   );
 }
 
+// ── 월간 보기 행 높이 조정 (경계선 드래그, 더블클릭 = 초기화) ──
+const ROW_MIN=50;
+// 5주 달과 6주 달은 높이를 따로 저장
+function loadRowH(n){
+  try{
+    const a=JSON.parse(localStorage.getItem('rowH'+n));
+    if(Array.isArray(a)&&a.length===n&&a.every(v=>v>0))return a;
+  }catch(e){}
+  return Array(n).fill(1);
+}
+function rowTpl(a){return a.map(v=>`minmax(0,${v}fr)`).join(' ');}
+// 위아래 두 행의 합은 유지하고 경계만 이동
+function splitRows(a,b,dy){
+  const na=Math.max(Math.min(ROW_MIN,a),Math.min(a+b-Math.min(ROW_MIN,b),a+dy));
+  return[na,a+b-na];
+}
+function makeRowHandle(row){
+  const rz=h('div',{class:'row-rz',title:'드래그: 행 높이 조정 / 더블클릭: 초기화'});
+  rz.addEventListener('click',ev=>ev.stopPropagation());
+  rz.addEventListener('dblclick',ev=>{
+    ev.stopPropagation();
+    const grid=rz.closest('.cal-grid');
+    localStorage.removeItem('rowH'+grid.children.length/7);render();
+  });
+  rz.addEventListener('pointerdown',ev=>{
+    if(ev.button!==0)return;
+    ev.preventDefault();ev.stopPropagation();
+    const grid=rz.closest('.cal-grid');
+    // 현재 행 높이(px)를 그대로 비율 값으로 사용
+    const px=getComputedStyle(grid).gridTemplateRows.split(' ').map(parseFloat);
+    const y0=ev.clientY;let moved=false;
+    rz.setPointerCapture(ev.pointerId);rz.classList.add('on');
+    const move=e=>{
+      if(!moved&&Math.abs(e.clientY-y0)<3)return;
+      moved=true;
+      const a=px.slice();
+      [a[row],a[row+1]]=splitRows(px[row],px[row+1],e.clientY-y0);
+      grid.style.gridTemplateRows=rowTpl(a);
+      grid._rowH=a;
+    };
+    const up=()=>{
+      rz.removeEventListener('pointermove',move);
+      rz.removeEventListener('pointerup',up);
+      rz.removeEventListener('pointercancel',up);
+      rz.classList.remove('on');
+      if(!moved)return;
+      const sum=grid._rowH.reduce((x,y)=>x+y,0);
+      const n=grid._rowH.length;
+      localStorage.setItem('rowH'+n,JSON.stringify(grid._rowH.map(v=>+(v*n/sum).toFixed(4))));
+      adjustMonthOverflow();
+    };
+    rz.addEventListener('pointermove',move);
+    rz.addEventListener('pointerup',up);
+    rz.addEventListener('pointercancel',up);
+  });
+  return rz;
+}
+
 // ── MONTH VIEW ─────────────────────────────────────────────
 function renderMonth(){
   const days=calDays(viewY,viewM);
-  const s=fmt(days[0].d),en=fmt(days[34].d);
+  const s=fmt(days[0].d),en=fmt(days[days.length-1].d);
+  const weeks=days.length/7; // 5주 또는 6주
   const ebd=getEvMap(s,en);
   return h('div',{style:{display:'flex',flexDirection:'column',height:'100%',overflow:'hidden'}},
     h('div',{class:'cal-hdr'},...DOWS.map((d,i)=>h('div',{class:'cal-hdr-cell'+(i===0?' h-sun':i===6?' h-sat':'')},d))),
-    h('div',{class:'cal-grid'},...days.map(({d,cur})=>{
+    h('div',{class:'cal-grid',style:{gridTemplateRows:rowTpl(loadRowH(weeks))}},...days.map(({d,cur},i)=>{
       const ds=fmt(d),dow=d.getDay();
       const isT=ds===todayStr,isSel=ds===selDate&&!isT;
       const hol=getHol(ds);const isRed=dow===0||!!hol;
@@ -1504,6 +1566,7 @@ function renderMonth(){
         settings.showHol&&hol?h('div',{class:'day-sub hol'},hol):null,
         ...dayEvs.map(e=>makePill(e))
       );
+      if(i<days.length-7&&!isMobile())cell.appendChild(makeRowHandle(Math.floor(i/7)));
       cell._dayEvs=dayEvs; // 렌더 후 overflow 계산에 사용
       cell.addEventListener('dblclick',ev=>{ev.stopPropagation();openAdd(ds);});
       return cell;
