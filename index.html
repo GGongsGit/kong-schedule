@@ -1310,7 +1310,7 @@ function makePill(e){
   }
   const mbTag=e._mb?` [${e._mb.name}]`:'';
   const recTag=e._ri?' 🔁':'';
-  const label=pos==='start'&&e.isMulti?'↔ '+e.title+mbTag+recTag:pos==='end'&&e.isMulti?e.title+' ↩'+mbTag+recTag:(e.startTime?e.startTime+' ':'')+e.title+mbTag+recTag;
+  const label=pos==='start'&&e.isMulti?'▶ '+e.title+mbTag+recTag:pos==='end'&&e.isMulti?e.title+' ◀'+mbTag+recTag:(e.startTime?e.startTime+' ':'')+e.title+mbTag+recTag;
   const pill=h('div',{class:cls,style:st},label);
   pill.addEventListener('click',ev=>{ev.stopPropagation();selEvId=e.id;render();});
   pill.addEventListener('dblclick',ev=>{ev.stopPropagation();e._mb?null:openDetail(e);}); // 팀원 일정은 수정 불가
