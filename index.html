@@ -1413,7 +1413,7 @@ function renderSidebar(){
   const upLimit=addD(todayStr,365);
   const isLunarRecur=t=>t==='monthly_lunar'||t==='yearly_lunar';
   const recurItems=[];
-  events.filter(e=>e.recur).forEach(e=>{
+  events.filter(e=>e.recur&&!(e.emphasis&&e.showUp===false)).forEach(e=>{
     const dates=recurDates(e,todayStr,upLimit);
     const allDates=[e.date,...dates].filter(d=>d>=todayStr&&d<=upLimit);
     if(allDates.length>0){
@@ -1748,8 +1748,8 @@ function renderAddEdit(){
           c.addEventListener('change',e=>{form.emphasis=e.target.checked;if(!e.target.checked)form.color=null;renderModal();});
           return c;
         })(),h('span',{style:{fontSize:'.82rem',color:'#374151',fontWeight:600}},'⭐ 강조 (배경색 표시)')),
-          // 반복 일정은 '반복 일정' 목록에 표시되므로 제외
-          form.emphasis&&!form.recur?h('label',{class:'mtog',style:{padding:'4px 0'}},(()=>{
+          // 반복 일정은 체크 해제 시 좌측 '반복 일정' 목록에서 제외
+          form.emphasis?h('label',{class:'mtog',style:{padding:'4px 0'}},(()=>{
             const c=h('input',{type:'checkbox'});c.checked=form.showUp;
             c.addEventListener('change',e=>{form.showUp=e.target.checked;});
             return c;
