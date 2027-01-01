@@ -1319,7 +1319,6 @@ function makePill(e){
     st.background=evColor;
     st.borderColor=mbColor?mbColor:evColor;
     if(mbColor||evColor===DARK_GRAY)st.color='white'; // 팀원 색상·어두운 회색일 때 글자 흰색
-    if(evColor==='#ffffff')st.borderColor='#d1d5db'; // 흰색은 테두리로 구분
   }
   const mbTag=e._mb?` [${e._mb.name}]`:'';
   const recTag=e._ri?' 🔁':'';
