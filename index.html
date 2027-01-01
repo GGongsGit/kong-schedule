@@ -1435,7 +1435,7 @@ function renderSidebar(){
     }
   });
   recurItems.sort((a,b)=>a.dispDate.localeCompare(b.dispDate));
-  recurItems.filter(x=>x.e.emphasis).forEach(x=>upItems.push(x));
+  recurItems.filter(x=>x.e.emphasis&&x.dispDate.slice(0,4)===todayStr.slice(0,4)).forEach(x=>upItems.push(x));
   upItems.sort((a,b)=>a.dispDate.localeCompare(b.dispDate)||(a.e.startTime||'').localeCompare(b.e.startTime||''));
   const upShow=upItems.slice(0,8);
 
