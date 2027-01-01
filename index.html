@@ -1413,16 +1413,14 @@ function renderSidebar(){
   const mDays=calDays(miniY,miniM);
   const ebd=getEvMap('2000-01-01','2099-12-31');
   const teamObj=curTeam?teams.find(t=>t.id===curTeam):null;
-  // 다가오는 일정: 강조 + 비반복만
+  // 다가오는 일정: 강조 일정 (반복은 아래에서 다음 발생일로 추가)
   const upItems=[];
   events.filter(e=>e.emphasis&&!e.recur&&e.showUp!==false).forEach(e=>{
     if(e.date>=todayStr||(e.endDate&&e.endDate>=todayStr)){
       upItems.push({e,dispDate:e.date>=todayStr?e.date:todayStr});
     }
   });
-  upItems.sort((a,b)=>a.dispDate.localeCompare(b.dispDate)||(a.e.startTime||'').localeCompare(b.e.startTime||''));
-  const upShow=upItems.slice(0,8);
-  // 반복 일정: 강조 + 반복만, 다음 발생일 기준 정렬
+  // 반복 일정: 다음 발생일 기준 정렬
   const upLimit=addD(todayStr,365);
   const isLunarRecur=t=>t==='monthly_lunar'||t==='yearly_lunar';
   const recurItems=[];
@@ -1437,6 +1435,9 @@ function renderSidebar(){
     }
   });
   recurItems.sort((a,b)=>a.dispDate.localeCompare(b.dispDate));
+  recurItems.filter(x=>x.e.emphasis).forEach(x=>upItems.push(x));
+  upItems.sort((a,b)=>a.dispDate.localeCompare(b.dispDate)||(a.e.startTime||'').localeCompare(b.e.startTime||''));
+  const upShow=upItems.slice(0,8);
 
   return h('div',{class:'sidebar'},
     // mini cal
@@ -1467,10 +1468,10 @@ function renderSidebar(){
     h('div',{},
       h('div',{class:'sb-label'},'다가오는 일정(강조 일정)'),
       upShow.length===0?h('div',{class:'no-up'},'강조 일정 없음'):
-      h('div',{class:'up-list'},...upShow.map(({e,dispDate})=>{
+      h('div',{class:'up-list'},...upShow.map(({e,dispDate,lunarLabel})=>{
         return h('div',{class:'up-item',style:{borderColor:barColor(e,'#4f46e5')},onClick:()=>openDetail(e)},
-          h('div',{class:'up-t'},e.title),
-          h('div',{class:'up-d'},fmtDisp(dispDate)+(e.startTime?' · '+e.startTime:''))
+          h('div',{class:'up-t'},(e.recur?'🔁 ':'')+e.title),
+          h('div',{class:'up-d'},fmtDisp(dispDate)+(lunarLabel||'')+(e.startTime?' · '+e.startTime:''))
         );
       }))
     ),
