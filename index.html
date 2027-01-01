@@ -54,6 +54,8 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans
 .mini-day.m-dot::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:#4f46e5}
 .mini-day.m-today.m-dot::after{background:white}
 .up-list{display:flex;flex-direction:column;gap:4px}
+.ev-pill.drop-before{box-shadow:inset 0 2px 0 #16a34a}
+.ev-pill.drop-after{box-shadow:inset 0 -2px 0 #16a34a}
 .up-item{padding:5px 7px;border-radius:5px;border-left:3px solid;background:#f9fafb;cursor:pointer;transition:background .1s}
 .up-item:hover{background:#f3f4f6}
 .up-t{font-size:.74rem;font-weight:600;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -175,7 +177,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans
 .modal{background:white;border-radius:13px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:mu .18s ease}
 .modal.wide{max-width:560px}
 @keyframes mu{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes boardBlink{0%,100%{background:#f9fafb;color:#4f46e5;border-color:#4f46e5}50%{background:#6b7280;color:#fff;border-color:#6b7280}}
+@keyframes boardBlink{0%,100%{background:#f9fafb;color:#1e1b4b;border-color:#4f46e5}50%{background:#6b7280;color:#fff;border-color:#6b7280}}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .modal-hd{padding:16px 18px 0;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:white;z-index:1;border-bottom:1px solid transparent}
 .modal-hd h2{font-size:.95rem;font-weight:700;color:#111827}
@@ -1309,7 +1311,46 @@ function makePill(e){
   const pill=h('div',{class:cls,style:st},label);
   pill.addEventListener('click',ev=>{ev.stopPropagation();selEvId=e.id;render();});
   pill.addEventListener('dblclick',ev=>{ev.stopPropagation();e._mb?null:openDetail(e);}); // 팀원 일정은 수정 불가
+  if(!e._mb&&!isMobile())enableDragSort(pill,e);
   return pill;
+}
+
+// ── DRAG & DROP 순서 변경 (같은 날짜 안에서만) ─────────────
+let _drag=null;
+function enableDragSort(pill,e){
+  const clear=()=>pill.classList.remove('drop-before','drop-after');
+  const canDrop=()=>_drag&&_drag.date===e._date&&_drag.id!==e.id;
+  const isAfter=ev=>{const r=pill.getBoundingClientRect();return ev.clientY>r.top+r.height/2;};
+  pill.setAttribute('draggable','true');
+  pill.addEventListener('dragstart',ev=>{
+    _drag={id:e.id,date:e._date};
+    ev.dataTransfer.effectAllowed='move';
+    ev.dataTransfer.setData('text/plain',e.id); // Firefox는 데이터가 있어야 드래그 시작
+  });
+  pill.addEventListener('dragend',()=>{_drag=null;});
+  pill.addEventListener('dragover',ev=>{
+    if(!canDrop())return;
+    ev.preventDefault();
+    const after=isAfter(ev);
+    pill.classList.toggle('drop-after',after);
+    pill.classList.toggle('drop-before',!after);
+  });
+  pill.addEventListener('dragleave',clear);
+  pill.addEventListener('drop',ev=>{
+    clear();
+    if(!canDrop())return;
+    ev.preventDefault();ev.stopPropagation();
+    moveEvent(_drag.id,e.id,isAfter(ev));
+    _drag=null;
+  });
+}
+function moveEvent(srcId,dstId,after){
+  const from=events.findIndex(x=>x.id===srcId);
+  if(from<0||!events.some(x=>x.id===dstId))return;
+  const[moved]=events.splice(from,1);
+  const to=events.findIndex(x=>x.id===dstId);
+  events.splice(after?to+1:to,0,moved);
+  ss('ev',events);render();
 }
 
 // ── TOPBAR ─────────────────────────────────────────────────
@@ -1435,7 +1476,8 @@ function renderSidebar(){
         h('div',{class:'m-avatar',style:{background:mb.color||'#4f46e5'}},mb.name.slice(0,1)),
         h('span',{style:{fontSize:'.78rem',color:'#374151'}},mb.name+(mb.id===curUser.id?' (나)':''))
       ))
-    ):null
+    ):null,
+    h('div',{style:{marginTop:'auto',paddingTop:'12px',textAlign:'center',fontSize:'.68rem',color:'#d1d5db'}},'Ver 2026-12-15-001')
   );
 }
 
