@@ -195,6 +195,9 @@ textarea.fi{resize:vertical;min-height:60px}
 select.fi{cursor:pointer}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 /* color picker */
+.em-btn{width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;background:white;cursor:pointer;font-size:.95rem;line-height:1;padding:0}
+.em-btn:hover{background:#f3f4f6}
+.em-btn.em-sel{border-color:#4f46e5;background:#ede9fe}
 .cp-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cp-swatch{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;flex-shrink:0}
 .cp-swatch:hover{transform:scale(1.15)}
@@ -635,6 +638,13 @@ function showLoginScreen(){
 }
 
 // ── CONSTANTS ──────────────────────────────────────────────
+const TITLE_EMOJIS=['📌','⭐','🎂','🎉','💼','✈️','🏥','💊','📚','📝','📞','🍽️','🚗','🏠','💰','🏃','🙏','❗'];
+// 제목 앞의 이모지를 교체 (em이 빈 값이면 제거)
+function setTitleEmoji(title,em){
+  const old=TITLE_EMOJIS.find(x=>title.startsWith(x));
+  const rest=old?title.slice(old.length).replace(/^ /,''):title;
+  return em?em+' '+rest:rest;
+}
 const EV_COLORS=[null,'#ede9fe','#dbeafe','#d1fae5','#fef3c7','#fee2e2','#fce7f3','#e0f2fe','#f3e8ff','#fff7ed','#dcfce7'];
 const DOWS=['일','월','화','수','목','금','토'];
 const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
@@ -1718,6 +1728,18 @@ function renderAddEdit(){
           });
           inp.addEventListener('blur',()=>setTimeout(closeDrop,150));
           setTimeout(()=>inp.focus(),50);return wrap;
+        })()),
+        // 제목 앞 이모지 선택 (다시 누르면 제거)
+        h('div',{class:'fg'},h('label',{class:'fl'},'제목 이모지'),(()=>{
+          const box=h('div',{class:'cp-wrap'});
+          const mark=()=>box.querySelectorAll('.em-btn').forEach(b=>b.classList.toggle('em-sel',form.title.startsWith(b.textContent)));
+          TITLE_EMOJIS.forEach(em=>box.appendChild(h('button',{class:'em-btn',type:'button',onClick:()=>{
+            form.title=setTitleEmoji(form.title,form.title.startsWith(em)?'':em);
+            const inp=box.closest('.fg').parentNode.querySelector('.ac-wrap input');
+            if(inp){inp.value=form.title;inp.focus();}
+            mark();
+          }},em)));
+          mark();return box;
         })()),
         // multi-day toggle
         h('label',{class:'mtog'},(()=>{
