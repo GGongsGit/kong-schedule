@@ -745,7 +745,7 @@ function parseD(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d
 function fmtDisp(s){const d=parseD(s);return`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DOWS[d.getDay()]})`;}
 function addD(ds,n){const d=parseD(ds);d.setDate(d.getDate()+n);return fmt(d);}
 function wkStart(ds){const d=parseD(ds);d.setDate(d.getDate()-d.getDay());return fmt(d);}
-function ef(){return{title:'',date:selDate||todayStr,endDate:'',isMulti:false,startTime:'',endTime:'',emphasis:false,color:null,memo:'',photo:null,recur:null};}
+function ef(){return{title:'',date:selDate||todayStr,endDate:'',isMulti:false,startTime:'',endTime:'',emphasis:false,showUp:true,color:null,memo:'',photo:null,recur:null};}
 
 function removePop(){const p=document.getElementById('__more_pop__');if(p)p.remove();}
 document.addEventListener('click',removePop);
@@ -1235,7 +1235,7 @@ function renderBoard(){
 
 // ── CRUD ───────────────────────────────────────────────────
 function openAdd(ds){form={...ef(),date:ds||selDate};editEv=null;modalMode='add';render();}
-function openEdit(e){form={title:e.title,date:e.date,endDate:e.endDate||'',isMulti:e.isMulti||false,startTime:e.startTime||'',endTime:e.endTime||'',emphasis:e.emphasis||false,color:e.color||null,memo:e.memo||'',photo:e.photo||null,recur:e.recur||null};editEv=e;modalMode='edit';render();}
+function openEdit(e){form={title:e.title,date:e.date,endDate:e.endDate||'',isMulti:e.isMulti||false,startTime:e.startTime||'',endTime:e.endTime||'',emphasis:e.emphasis||false,showUp:e.showUp!==false,color:e.color||null,memo:e.memo||'',photo:e.photo||null,recur:e.recur||null};editEv=e;modalMode='edit';render();}
 function openDetail(e){detailEv=e;selEvId=e.id;modalMode='detail';render();}
 function closeModal(){modalMode=null;render();}
 
@@ -1402,7 +1402,7 @@ function renderSidebar(){
   const teamObj=curTeam?teams.find(t=>t.id===curTeam):null;
   // 다가오는 일정: 강조 + 비반복만
   const upItems=[];
-  events.filter(e=>e.emphasis&&!e.recur).forEach(e=>{
+  events.filter(e=>e.emphasis&&!e.recur&&e.showUp!==false).forEach(e=>{
     if(e.date>=todayStr||(e.endDate&&e.endDate>=todayStr)){
       upItems.push({e,dispDate:e.date>=todayStr?e.date:todayStr});
     }
@@ -1741,12 +1741,20 @@ function renderAddEdit(){
           h('div',{class:'fg'},h('label',{class:'fl'},'시작 시간'),(()=>{const i=h('input',{class:'fi',type:'time',value:form.startTime});i.addEventListener('change',e=>{form.startTime=e.target.value;});return i;})()),
           h('div',{class:'fg'},h('label',{class:'fl'},'종료 시간'),(()=>{const i=h('input',{class:'fi',type:'time',value:form.endTime});i.addEventListener('change',e=>{form.endTime=e.target.value;});return i;})())
         ),
-        // emphasis toggle
+        // emphasis toggle + 다가오는 일정 표시 여부
+        h('div',{style:{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'6px 20px'}},
         h('label',{class:'mtog',style:{padding:'4px 0'}},(()=>{
           const c=h('input',{type:'checkbox'});c.checked=form.emphasis;
           c.addEventListener('change',e=>{form.emphasis=e.target.checked;if(!e.target.checked)form.color=null;renderModal();});
           return c;
         })(),h('span',{style:{fontSize:'.82rem',color:'#374151',fontWeight:600}},'⭐ 강조 (배경색 표시)')),
+          // 반복 일정은 '반복 일정' 목록에 표시되므로 제외
+          form.emphasis&&!form.recur?h('label',{class:'mtog',style:{padding:'4px 0'}},(()=>{
+            const c=h('input',{type:'checkbox'});c.checked=form.showUp;
+            c.addEventListener('change',e=>{form.showUp=e.target.checked;});
+            return c;
+          })(),h('span',{style:{fontSize:'.82rem',color:'#374151',fontWeight:600}},'다가오는 일정에 표시')):null
+        ),
         // color (강조 체크 시만 표시)
         form.emphasis?h('div',{class:'fg'},h('label',{class:'fl'},'강조 색상'),
           h('div',{class:'cp-wrap'},...EV_COLORS.filter(c=>c!==null).map(c=>{
